@@ -57,3 +57,7 @@ docs/plugin-core/
 ## Versioning
 
 Use semantic versioning for the Plugin Core specification and configuration. A change to routing or policy that affects project behavior must be documented in the changelog or the relevant pull request. Do not label a workflow as automated until an implementation and its tests exist.
+
+## Runtime implementation
+
+The first persistent task-storage implementation is available at [Runtime v1.3.0](runtime/v1.3.0/README.md). It uses Python's standard-library SQLite module, persists task state and audit events, and keeps external execution disabled. Run its tests from `docs/plugin-core/runtime/v1.3.0/` with `python -m unittest discover -s tests -v`.

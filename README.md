@@ -75,7 +75,7 @@ Files and folders will be added as their contents are ready; this outline does n
 
 ## SYNTRA PLUGIN CORE
 
-- [SYNTRA PLUGIN CORE v1.0.0](docs/plugin-core/README.md) — shared tool registry, project routing, security, testing, cost-control policies, and supervised workflows. This is a configuration/governance foundation; automatic plugin orchestration is not implemented by this documentation alone.
+- [SYNTRA PLUGIN CORE v1.1.0](docs/plugin-core/README.md) — shared tool registry, project routing, governance policies, and a read-only Python planner. The runtime generates plans only; it does not execute plugins or modify projects.
 
 ## Development Dashboard
 

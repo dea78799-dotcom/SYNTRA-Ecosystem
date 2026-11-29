@@ -73,6 +73,10 @@ SYNTRA-Ecosystem/
 
 Files and folders will be added as their contents are ready; this outline does not mean every component has been implemented.
 
+## SYNTRA PLUGIN CORE
+
+- [SYNTRA PLUGIN CORE v1.0.0](docs/plugin-core/README.md) — shared tool registry, project routing, security, testing, cost-control policies, and supervised workflows. This is a configuration/governance foundation; automatic plugin orchestration is not implemented by this documentation alone.
+
 ## Development Dashboard
 
 - [SYNTRA Development Dashboard](docs/development-dashboard.md) — progress overview and current tracking limitations.

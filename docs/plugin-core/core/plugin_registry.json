@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "status": "reference_configuration",
+  "availability_note": "Entries describe intended tool roles. Connection, permissions, quotas, and current availability must be checked in the active ChatGPT or provider session.",
+  "selection_principles": [
+    "Prefer existing connected tools before adding another service.",
+    "Use one source of truth for code and issues.",
+    "Choose the smallest toolset that can complete the task.",
+    "Prefer free tiers and local validation.",
+    "Never store credentials or tokens in this registry."
+  ],
+  "tools": [
+    {"id":"github","name":"GitHub","category":"source_control","responsibilities":["repositories","branches","pull_requests","issues","CI"],"preferred_for":["all_code_projects"],"cost_policy":"Use free capabilities where sufficient."},
+    {"id":"coder","name":"Coder","category":"implementation","responsibilities":["code_generation","application_scaffolding","code_changes"],"preferred_for":["application_and_agent_builds"],"cost_policy":"Check usage limits before starting a build."},
+    {"id":"context7","name":"Context7","category":"documentation","responsibilities":["current_library_docs","API_examples"],"preferred_for":["framework_and_library_work"],"cost_policy":"Use only when current upstream documentation matters."},
+    {"id":"supabase","name":"Supabase","category":"backend","responsibilities":["database","authentication","storage","edge_functions"],"preferred_for":["projects_that_need_backend_services"],"cost_policy":"Do not enable paid resources without explicit approval."},
+    {"id":"railway","name":"Railway","category":"deployment","responsibilities":["application_hosting","service_runtime","logs"],"preferred_for":["projects_that_require_a_hosted_service"],"cost_policy":"Check current free allowance and projected charges first."},
+    {"id":"linear","name":"Linear","category":"project_management","responsibilities":["issues","projects","priorities"],"preferred_for":["multi_task_development"],"cost_policy":"Optional; GitHub Issues may be enough for small projects."},
+    {"id":"notion","name":"Notion","category":"documentation","responsibilities":["architecture_docs","knowledge_base","decision_records"],"preferred_for":["shared_project_documentation"],"cost_policy":"Optional; keep canonical technical docs in GitHub."},
+    {"id":"posthog","name":"PostHog","category":"analytics","responsibilities":["product_analytics","feature_flags","error_insights"],"preferred_for":["products_with_a_defined_analytics_need"],"cost_policy":"Analytics is opt-in and must respect privacy and quotas."},
+    {"id":"figma","name":"Figma","category":"design","responsibilities":["UI_design","prototypes","design_systems"],"preferred_for":["UI_and_UX_work"],"cost_policy":"Optional; do not block implementation on paid design features."},
+    {"id":"firecrawl","name":"Firecrawl","category":"research","responsibilities":["web_research","documentation_discovery"],"preferred_for":["research_tasks"],"cost_policy":"Use only when external research materially improves the result."},
+    {"id":"tinyfish","name":"TinyFish","category":"browser_automation","responsibilities":["user_directed_browser_workflows"],"preferred_for":["approved_web_workflows"],"cost_policy":"Do not use for purchases or irreversible actions without explicit authorization."},
+    {"id":"canva","name":"Canva","category":"visual_assets","responsibilities":["brand_assets","presentations","marketing_visuals"],"preferred_for":["visual_communication"],"cost_policy":"Prefer free assets and check licensing."},
+    {"id":"datadog","name":"Datadog","category":"observability","responsibilities":["infrastructure_metrics","logs","traces"],"preferred_for":["services_that_need_observability"],"cost_policy":"Optional; verify product/plugin support and pricing before adoption."}
+  ]
+}

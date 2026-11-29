@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0.0",
+  "routing_version": "1.0.0",
+  "default_mode": "recommend_and_request_approval",
+  "rules": [
+    {"task":"code_change","sequence":["context7_if_current_docs_needed","coder_or_manual_implementation","github_branch_or_patch","review","tests"],"approval":"Required before writing to a protected or shared repository."},
+    {"task":"bug_investigation","sequence":["reproduce_and_capture_error","inspect_relevant_files","context7_if_dependency_behavior_is_unclear","propose_minimal_fix","run_regression_tests"],"approval":"Required before applying a destructive or broad change."},
+    {"task":"project_planning","sequence":["project_registry","github_issues_or_linear","notion_if_long_lived_architecture_docs_needed"],"approval":"Project lead confirms scope and priority."},
+    {"task":"backend_feature","sequence":["context7","coder_or_manual_implementation","supabase_if_backend_required","tests","security_review"],"approval":"Required before enabling paid backend resources or handling real user data."},
+    {"task":"deployment","sequence":["review_release_scope","run_tests","check_cost_and_secrets","prepare_rollback","request_release_approval"],"approval":"Explicit approval required before deployment or public release."},
+    {"task":"ui_design","sequence":["figma_if_editable_design_needed","canva_if_visual_asset_needed","implementation_review"],"approval":"Required before changing official brand assets."},
+    {"task":"research","sequence":["firecrawl_or_web_research","verify_primary_sources","summarize_with_citations"],"approval":"No external action is implied by research."}
+  ],
+  "hard_stops": [
+    "Do not expose, request, store, or print passwords, API keys, access tokens, private keys, or recovery codes.",
+    "Do not execute untrusted scripts or binaries.",
+    "Do not delete or overwrite user data without clear confirmation.",
+    "Do not merge, publish, deploy, purchase, subscribe, or move money without explicit authorization.",
+    "Do not report a test as passed unless it was actually run and its result recorded.",
+    "Do not treat a registry entry as proof that a tool is connected or available."
+  ]
+}

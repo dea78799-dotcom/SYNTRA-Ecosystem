@@ -19,3 +19,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Check required files and local Markdown links
         run: python3 scripts/check_repo.py
+      - name: Run SYNTRA PLUGIN CORE runtime tests
+        env:
+          PYTHONPATH: docs/plugin-core/runtime/v1.3.0
+        run: python3 -m unittest discover -s docs/plugin-core/runtime/v1.3.0/tests -v

@@ -66,6 +66,14 @@ def _normalize(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", value.casefold()).strip("-")
 
 
+def _matches_keyword(text: str, keyword: str) -> bool:
+    # Short English tokens such as "ui" must not match inside unrelated words
+    # (for example, "building").
+    if keyword.isascii() and keyword.isalnum():
+        return re.search(rf"\\b{re.escape(keyword)}\\b", text) is not None
+    return keyword in text
+
+
 class PluginCore:
     """Builds deterministic plans from the Plugin Core registries."""
 
@@ -109,7 +117,7 @@ class PluginCore:
             "code_change",
         )
         for task_type in priority:
-            if any(keyword in text for keyword in TASK_KEYWORDS[task_type]):
+            if any(_matches_keyword(text, keyword) for keyword in TASK_KEYWORDS[task_type]):
                 return task_type
         return "code_change"
 
@@ -159,8 +167,15 @@ class PluginCore:
                         if tool_id in available_tools and tool_id not in tool_ids:
                             tool_ids.append(tool_id)
 
+        if project and not project.get("repository"):
+            # Never suggest repository operations for a project whose repository
+            # has not been verified.
+            tool_ids = [tool_id for tool_id in tool_ids if tool_id != "github"]
+
         approval_text = str(rule.get("approval", "Approval requirements must be reviewed."))
-        approval_required = selected_type in {"code_change", "backend_feature", "deployment"}
+        approval_required = selected_type in {
+            "code_change", "project_planning", "backend_feature", "deployment", "ui_design"
+        }
         warnings: list[str] = [
             "PLAN_ONLY: this runtime does not execute tools or make external changes.",
             "AVAILABILITY_UNVERIFIED: registry entries do not prove that integrations are connected.",

@@ -12,10 +12,12 @@ permissions:
 
 jobs:
   repository-checks:
-    name: Structure and documentation
+    name: Structure, documentation, and Plugin Core tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
       - name: Check required files and local Markdown links
         run: python3 scripts/check_repo.py
+      - name: Run SYNTRA PLUGIN CORE unit tests
+        run: python3 -m unittest discover -s docs/plugin-core/tests -v

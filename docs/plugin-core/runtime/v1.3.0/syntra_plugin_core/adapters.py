@@ -1,7 +1,7 @@
 """Safe, injected-client adapters. No built-in network access or credentials."""
 from __future__ import annotations
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 class AdapterError(RuntimeError):
     pass
@@ -41,7 +41,7 @@ class PluginAdapter:
         # Only JSON-like payloads are accepted; callers must avoid secrets and private data.
         if not isinstance(payload, dict):
             raise TypeError("payload must be a dictionary")
-        return AdapterResult(self.plugin_id, action, method(**payload))
+        mode = "read_only" if self.plugin_id == "github" else "provider_request"\n        return AdapterResult(self.plugin_id, action, method(**payload), mode=mode)
 
 class GitHubAdapter(PluginAdapter):
     plugin_id = "github"

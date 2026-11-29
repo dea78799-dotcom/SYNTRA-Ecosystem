@@ -21,3 +21,7 @@ jobs:
         run: python3 scripts/check_repo.py
       - name: Run SYNTRA PLUGIN CORE unit tests
         run: python3 -m unittest discover -s docs/plugin-core/tests -v
+      - name: Smoke-test runtime CLI
+        run: |
+          python3 docs/plugin-core/runtime/cli.py --version
+          python3 docs/plugin-core/runtime/cli.py --task "Debug a crash in SYNTRA OS" --project syntra-os --json

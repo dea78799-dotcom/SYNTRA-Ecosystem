@@ -60,4 +60,4 @@ Use semantic versioning for the Plugin Core specification and configuration. A c
 
 ## Runtime implementation
 
-The first persistent task-storage implementation is available at [Runtime v1.3.0](runtime/v1.3.0/README.md). It uses Python's standard-library SQLite module, persists task state and audit events, and keeps external execution disabled. Run its tests from `docs/plugin-core/runtime/v1.3.0/` with `python -m unittest discover -s tests -v`.
+The current runtime package (SQLite task storage from v1.3.0 and injected plugin adapters from v1.4.0) is documented at [Runtime v1.4.0](runtime/v1.3.0/README.md). The package uses Python's standard library, persists task state and audit events, and exposes only allowlisted adapter actions. Run tests from `docs/plugin-core/runtime/v1.3.0/` with `PYTHONPATH=.` and `python -m unittest discover -s tests -v`.

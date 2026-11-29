@@ -41,7 +41,8 @@ class PluginAdapter:
         # Only JSON-like payloads are accepted; callers must avoid secrets and private data.
         if not isinstance(payload, dict):
             raise TypeError("payload must be a dictionary")
-        mode = "read_only" if self.plugin_id == "github" else "provider_request"\n        return AdapterResult(self.plugin_id, action, method(**payload), mode=mode)
+        mode = "read_only" if self.plugin_id == "github" else "provider_request"
+        return AdapterResult(self.plugin_id, action, method(**payload), mode=mode)
 
 class GitHubAdapter(PluginAdapter):
     plugin_id = "github"

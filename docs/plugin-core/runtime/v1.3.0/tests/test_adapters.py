@@ -26,7 +26,7 @@ class AdapterTests(unittest.TestCase):
             GitHubAdapter(self.client).execute("push_commit",{},allow_external_data=True)
     def test_coder_draft(self):
         result=CoderAdapter(self.client).execute("draft_code",{"prompt":"write a unit test"},allow_external_data=True)
-        self.assertEqual(result.data["draft"],"write a unit test")
+        self.assertEqual(result.data["draft"],"write a unit test")\n        self.assertEqual(result.mode,"provider_request")
     def test_context7_docs(self):
         result=Context7Adapter(self.client).execute("search_docs",{"query":"sqlite"},allow_external_data=True)
         self.assertEqual(result.data["query"],"sqlite")

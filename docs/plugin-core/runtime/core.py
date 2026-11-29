@@ -70,7 +70,7 @@ def _matches_keyword(text: str, keyword: str) -> bool:
     # Short English tokens such as "ui" must not match inside unrelated words
     # (for example, "building").
     if keyword.isascii() and keyword.isalnum():
-        return re.search(rf"\\b{re.escape(keyword)}\\b", text) is not None
+        return re.search(rf"\b{re.escape(keyword)}\b", text) is not None
     return keyword in text
 
 

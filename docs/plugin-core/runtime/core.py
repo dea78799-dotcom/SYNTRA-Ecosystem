@@ -23,9 +23,9 @@ TASK_TYPES = (
 )
 
 TASK_KEYWORDS = {
-    "bug_investigation": ("bug", "error", " lỗi", "crash", "debug", "fix lỗi", "sửa lỗi"),
+    "bug_investigation": ("bug", "error", "lỗi", "crash", "debug", "fix lỗi", "sửa lỗi"),
     "project_planning": ("plan", "planning", "roadmap", "kế hoạch", "ưu tiên", "task"),
-    "backend_feature": ("backend", "database", "database", "supabase", "đăng nhập", "authentication", "api"),
+    "backend_feature": ("backend", "database", "supabase", "đăng nhập", "authentication", "api"),
     "deployment": ("deploy", "deployment", "release", "publish", "triển khai", "phát hành", "đưa lên"),
     "ui_design": ("ui", "ux", "giao diện", "figma", "thiết kế", "prototype design"),
     "research": ("research", "tìm hiểu", "nghiên cứu", "tài liệu", "documentation"),

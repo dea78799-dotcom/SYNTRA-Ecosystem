@@ -6,8 +6,9 @@ import argparse
 import json
 import sys
 
-from . import __version__
-from .core import PluginCore, RegistryError, TASK_TYPES
+from core import PluginCore, RegistryError, TASK_TYPES
+
+VERSION = "1.1.0"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -19,7 +20,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--project", help="Project ID or exact project name from project_registry.json.")
     parser.add_argument("--task-type", choices=TASK_TYPES, help="Optional explicit task category.")
     parser.add_argument("--json", action="store_true", dest="json_output", help="Print the full plan as JSON.")
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
     return parser
 
 
@@ -35,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(plan, ensure_ascii=False, indent=2))
         return 0
 
-    print(f"SYNTRA PLUGIN CORE Runtime v{__version__}")
+    print(f"SYNTRA PLUGIN CORE Runtime v{VERSION}")
     print(f"Task type: {plan['task']['type']}")
     if plan["project"]:
         print(f"Project: {plan['project']['name']}")

@@ -4,19 +4,101 @@
   "status": "reference_configuration",
   "source_of_truth": "Each project's own GitHub repository and its latest reviewed documentation.",
   "projects": [
-    {"id":"syntra-os","name":"SYNTRA OS","repository":"dea78799-dotcom/SyntraOS","status":"early_development","priority":"primary","notes":"Microkernel project; hardware and architecture claims must match verified tests."},
-    {"id":"syntra-vpn","name":"SYNTRA VPN","repository":"dea78799-dotcom/SYNTRA-VPN","status":"prototype_and_engineering","priority":"high","notes":"Do not claim production VPN service until end-to-end gateway and tunnel tests pass."},
-    {"id":"syntra-vm","name":"SYNTRA VM","repository":"dea78799-dotcom/SYNTRA-VM","status":"development_sandbox","priority":"planned","notes":"No paid infrastructure or billing activation without explicit review."},
-    {"id":"syntra-expense","name":"SYNTRA Expense","repository":"dea78799-dotcom/SYNTRA-Expense","status":"in_development","priority":"high","notes":"Preserve existing working state; test changes before updating."},
-    {"id":"syntra-ai-balenfer","name":"SYNTRA AI BALENFER","repository":"dea78799-dotcom/SYNTRA-AI-BALENFER","status":"prototype_development","priority":"high","notes":"Prefer provider-neutral adapters and zero-cost prototype paths."},
-    {"id":"syntra-autonomous-ai-team","name":"SYNTRA AUTONOMOUS AI TEAM","repository":"dea78799-dotcom/SYNTRA-AUTONOMOUS-AI-TEAM","status":"prototype","priority":"high","notes":"Supervised workflows only; repository scanner is read-only unless separately approved."},
-    {"id":"syntra-social","name":"SYNTRA SOCIAL","repository":"dea78799-dotcom/SYNTRA-Social","status":"prototype","priority":"medium","notes":"Not production-ready until product-specific QA is complete."},
-    {"id":"syntra-nexus","name":"SYNTRA NEXUS","repository":"dea78799-dotcom/SYNTRA-NEXUS","status":"verify_repository","priority":"medium","notes":"Repository name and current status require verification before automated routing."},
-    {"id":"syntra-website","name":"SYNTRA Website","repository":"dea78799-dotcom/SYNTRA-Website","status":"maintained","priority":"medium","notes":"Public information must avoid private project details and personal contact information."},
-    {"id":"syntra-discord-bridge","name":"SYNTRA Discord Bridge / AUTO-BOT","repository":"dea78799-dotcom/SYNTRA-Discord-Bridge","status":"runtime_verification_required","priority":"medium","notes":"Verify live runtime logs before reporting operational status."},
-    {"id":"syntra-ecosystem","name":"SYNTRA Ecosystem","repository":"dea78799-dotcom/SYNTRA-Ecosystem","status":"maintained","priority":"high","notes":"Central governance and documentation repository."}
+    {
+      "id": "syntra-os",
+      "name": "SYNTRA OS",
+      "repository": "dea78799-dotcom/SyntraOS",
+      "status": "early_development",
+      "priority": "primary",
+      "notes": "Microkernel project; hardware and architecture claims must match verified tests."
+    },
+    {
+      "id": "syntra-vpn",
+      "name": "SYNTRA VPN",
+      "repository": "dea78799-dotcom/SYNTRA-VPN",
+      "status": "prototype_and_engineering",
+      "priority": "high",
+      "notes": "Do not claim production VPN service until end-to-end gateway and tunnel tests pass."
+    },
+    {
+      "id": "syntra-vm",
+      "name": "SYNTRA VM",
+      "repository": "dea78799-dotcom/SYNTRA-VM",
+      "status": "development_sandbox",
+      "priority": "planned",
+      "notes": "No paid infrastructure or billing activation without explicit review."
+    },
+    {
+      "id": "syntra-expense",
+      "name": "SYNTRA Expense",
+      "repository": "dea78799-dotcom/SYNTRA-Expense",
+      "status": "in_development",
+      "priority": "high",
+      "notes": "Preserve existing working state; test changes before updating."
+    },
+    {
+      "id": "syntra-ai-balenfer",
+      "name": "SYNTRA AI BALENFER",
+      "repository": "dea78799-dotcom/SYNTRA-AI-BALENFER",
+      "status": "prototype_development",
+      "priority": "high",
+      "notes": "Prefer provider-neutral adapters and zero-cost prototype paths."
+    },
+    {
+      "id": "syntra-autonomous-ai-team",
+      "name": "SYNTRA AUTONOMOUS AI TEAM",
+      "repository": "dea78799-dotcom/SYNTRA-AUTONOMOUS-AI-TEAM",
+      "status": "prototype",
+      "priority": "high",
+      "notes": "Supervised workflows only; repository scanner is read-only unless separately approved."
+    },
+    {
+      "id": "syntra-social",
+      "name": "SYNTRA SOCIAL",
+      "repository": "dea78799-dotcom/SYNTRA-Social",
+      "status": "prototype",
+      "priority": "medium",
+      "notes": "Not production-ready until product-specific QA is complete."
+    },
+    {
+      "id": "syntra-nexus",
+      "name": "SYNTRA NEXUS",
+      "repository": null,
+      "status": "repository_unverified",
+      "priority": "medium",
+      "notes": "Project is listed for planning, but no matching repository was verified; do not route repository operations until confirmed."
+    },
+    {
+      "id": "syntra-website",
+      "name": "SYNTRA Website",
+      "repository": "dea78799-dotcom/SYNTRA-Website",
+      "status": "maintained",
+      "priority": "medium",
+      "notes": "Public information must avoid private project details and personal contact information."
+    },
+    {
+      "id": "syntra-discord-bridge",
+      "name": "SYNTRA Discord Bridge / AUTO-BOT",
+      "repository": "dea78799-dotcom/SYNTRA-Discord-Bridge",
+      "status": "runtime_verification_required",
+      "priority": "medium",
+      "notes": "Verify live runtime logs before reporting operational status."
+    },
+    {
+      "id": "syntra-ecosystem",
+      "name": "SYNTRA Ecosystem",
+      "repository": "dea78799-dotcom/SYNTRA-Ecosystem",
+      "status": "maintained",
+      "priority": "high",
+      "notes": "Central governance and documentation repository."
+    }
   ],
   "excluded_projects": [
-    {"id":"syntra-files","name":"Syntra Files","status":"discontinued","reason":"Excluded from active routing and development plans."}
+    {
+      "id": "syntra-files",
+      "name": "Syntra Files",
+      "status": "discontinued",
+      "reason": "Excluded from active routing and development plans."
+    }
   ]
 }

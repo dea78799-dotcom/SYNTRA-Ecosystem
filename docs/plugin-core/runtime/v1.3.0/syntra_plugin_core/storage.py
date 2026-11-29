@@ -1,0 +1,170 @@
+"""SQLite-backed, approval-gated task storage; no network or shell execution."""
+from __future__ import annotations
+import json
+import sqlite3
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+STATUSES = {"PENDING", "PLANNED", "APPROVED", "COMPLETED", "FAILED"}
+TRANSITIONS = {
+    "PENDING": {"PLANNED", "FAILED"},
+    "PLANNED": {"APPROVED", "FAILED"},
+    "APPROVED": {"COMPLETED", "FAILED"},
+}
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+def _json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True)
+
+@dataclass(frozen=True)
+class Task:
+    id: str
+    title: str
+    project_id: str | None
+    status: str
+    plan: dict[str, Any]
+    metadata: dict[str, Any]
+    created_at: str
+    updated_at: str
+
+@dataclass(frozen=True)
+class AuditEvent:
+    id: int
+    task_id: str
+    from_status: str | None
+    to_status: str
+    actor: str
+    note: str
+    created_at: str
+
+class TaskStore:
+    """Persistent task store. It only records plans and state transitions."""
+    def __init__(self, database: str | Path = "syntra_plugin_core.sqlite3"):
+        self.database = str(database)
+        if self.database != ":memory:":
+            Path(self.database).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
+        self._initialize()
+
+    def _connect(self) -> sqlite3.Connection:
+        con = sqlite3.connect(self.database, timeout=10, isolation_level=None)
+        con.row_factory = sqlite3.Row
+        con.execute("PRAGMA foreign_keys = ON")
+        con.execute("PRAGMA busy_timeout = 10000")
+        return con
+
+    def _initialize(self) -> None:
+        with self._connect() as con:
+            con.execute("PRAGMA journal_mode = WAL")
+            con.executescript("""
+                CREATE TABLE IF NOT EXISTS tasks (
+                    id TEXT PRIMARY KEY,
+                    title TEXT NOT NULL CHECK(length(trim(title)) > 0),
+                    project_id TEXT,
+                    status TEXT NOT NULL CHECK(status IN
+                      ('PENDING','PLANNED','APPROVED','COMPLETED','FAILED')),
+                    plan_json TEXT NOT NULL,
+                    metadata_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS audit_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE RESTRICT,
+                    from_status TEXT,
+                    to_status TEXT NOT NULL,
+                    actor TEXT NOT NULL,
+                    note TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
+                CREATE INDEX IF NOT EXISTS idx_audit_task ON audit_events(task_id,id);
+            """)
+
+    @staticmethod
+    def _task(row: sqlite3.Row) -> Task:
+        return Task(row["id"], row["title"], row["project_id"], row["status"],
+                    json.loads(row["plan_json"]), json.loads(row["metadata_json"]),
+                    row["created_at"], row["updated_at"])
+
+    def create_task(self, title: str, project_id: str | None = None,
+                    plan: dict[str, Any] | None = None,
+                    metadata: dict[str, Any] | None = None) -> Task:
+        if not isinstance(title, str) or not title.strip():
+            raise ValueError("title must be a non-empty string")
+        if plan is not None and not isinstance(plan, dict):
+            raise TypeError("plan must be a dictionary")
+        if metadata is not None and not isinstance(metadata, dict):
+            raise TypeError("metadata must be a dictionary")
+        task_id, now = str(uuid.uuid4()), _now()
+        with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            con.execute("""INSERT INTO tasks
+                (id,title,project_id,status,plan_json,metadata_json,created_at,updated_at)
+                VALUES (?,?,?,?,?,?,?,?)""",
+                (task_id,title.strip(),project_id,"PENDING",_json(plan or {}),
+                 _json(metadata or {}),now,now))
+            con.execute("""INSERT INTO audit_events
+                (task_id,from_status,to_status,actor,note,created_at)
+                VALUES (?,NULL,'PENDING','system','task created',?)""",(task_id,now))
+            row=con.execute("SELECT * FROM tasks WHERE id=?",(task_id,)).fetchone()
+            con.commit()
+            return self._task(row)
+
+    def get_task(self, task_id: str) -> Task | None:
+        with self._connect() as con:
+            row=con.execute("SELECT * FROM tasks WHERE id=?",(task_id,)).fetchone()
+            return self._task(row) if row else None
+
+    def list_tasks(self, status: str | None = None) -> list[Task]:
+        if status is not None and status not in STATUSES:
+            raise ValueError(f"unsupported status: {status}")
+        with self._connect() as con:
+            sql="SELECT * FROM tasks"
+            args=()
+            if status:
+                sql += " WHERE status=?"
+                args=(status,)
+            rows=con.execute(sql+" ORDER BY created_at,id",args).fetchall()
+            return [self._task(row) for row in rows]
+
+    def transition(self, task_id: str, new_status: str, *, actor: str,
+                   note: str = "", approval_confirmed: bool = False) -> Task:
+        if new_status not in STATUSES:
+            raise ValueError(f"unsupported status: {new_status}")
+        if not isinstance(actor,str) or not actor.strip():
+            raise ValueError("actor must be a non-empty string")
+        with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            row=con.execute("SELECT * FROM tasks WHERE id=?",(task_id,)).fetchone()
+            if row is None:
+                con.rollback()
+                raise KeyError(task_id)
+            old=row["status"]
+            if new_status not in TRANSITIONS.get(old,set()):
+                con.rollback()
+                raise ValueError(f"invalid transition: {old} -> {new_status}")
+            if new_status=="APPROVED" and not approval_confirmed:
+                con.rollback()
+                raise PermissionError("explicit approval confirmation is required")
+            now=_now()
+            con.execute("UPDATE tasks SET status=?,updated_at=? WHERE id=?",
+                        (new_status,now,task_id))
+            con.execute("""INSERT INTO audit_events
+                (task_id,from_status,to_status,actor,note,created_at)
+                VALUES (?,?,?,?,?,?)""",
+                (task_id,old,new_status,actor.strip(),str(note),now))
+            updated=con.execute("SELECT * FROM tasks WHERE id=?",(task_id,)).fetchone()
+            con.commit()
+            return self._task(updated)
+
+    def audit_log(self, task_id: str) -> list[AuditEvent]:
+        with self._connect() as con:
+            rows=con.execute("SELECT * FROM audit_events WHERE task_id=? ORDER BY id",
+                             (task_id,)).fetchall()
+            return [AuditEvent(r["id"],r["task_id"],r["from_status"],r["to_status"],
+                               r["actor"],r["note"],r["created_at"]) for r in rows]

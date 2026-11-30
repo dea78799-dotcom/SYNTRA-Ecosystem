@@ -2,8 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from syntra_plugin_core import (
-    AdapterRegistry, CoderAdapter, ExecutionController, ExecutionNotApproved,
-    GitHubAdapter, TaskStore,
+    AdapterRegistry, ApprovalRequired, CoderAdapter, ExecutionController,
+    ExecutionNotApproved, GitHubAdapter, InvalidExecutionPlan, TaskStore,
 )
 
 class FakeClient:
@@ -61,7 +61,7 @@ class ExecutionControllerTests(unittest.TestCase):
     def test_external_consent_failure_is_recorded(self):
         task = self.make_approved({"plugin_id": "github", "action": "get_repository",
                                   "payload": {"name": "repo"}})
-        with self.assertRaises(PermissionError):
+        with self.assertRaises(ApprovalRequired):
             self.controller.execute(task.id)
         record = self.store.list_executions(task.id)[0]
         self.assertEqual(record.status, "FAILED")
@@ -70,13 +70,13 @@ class ExecutionControllerTests(unittest.TestCase):
 
     def test_unknown_adapter_rejected_before_execution(self):
         task = self.make_approved({"plugin_id": "missing", "action": "go", "payload": {}})
-        with self.assertRaises(Exception):
+        with self.assertRaises(InvalidExecutionPlan):
             self.controller.execute(task.id, allow_external_data=True)
         self.assertEqual(self.store.list_executions(task.id), [])
 
     def test_invalid_payload_rejected_before_execution(self):
         task = self.make_approved({"plugin_id": "coder", "action": "draft_code", "payload": []})
-        with self.assertRaises(Exception):
+        with self.assertRaises(InvalidExecutionPlan):
             self.controller.execute(task.id, allow_external_data=True)
         self.assertEqual(self.store.list_executions(task.id), [])
 

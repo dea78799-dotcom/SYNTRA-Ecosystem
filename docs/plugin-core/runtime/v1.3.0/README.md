@@ -1,32 +1,36 @@
-# SYNTRA PLUGIN CORE Runtime v1.4.0
+# SYNTRA PLUGIN CORE Runtime v1.5.0
 
-Python 3.10+; standard library only. This release adds a safe adapter interface on top of the SQLite task store from v1.3.0.
+Python 3.10+; standard library only. This version adds an approval-gated execution controller and a persistent execution-attempt ledger.
 
-## Adapter usage
+## Task plan
+
+A task plan has this shape:
 
 ```python
-from syntra_plugin_core import AdapterRegistry, GitHubAdapter
-
-class MyReadOnlyGitHubClient:
-    def get_repository(self, owner, name):
-        # Implement provider access outside this package.
-        return {"owner": owner, "name": name}
-
-registry = AdapterRegistry()
-registry.register(GitHubAdapter(MyReadOnlyGitHubClient()))
-result = registry.get("github").execute(
-    "get_repository", {"owner": "example", "name": "repo"},
-    allow_external_data=True,
-)
+{
+    "plugin_id": "coder",
+    "action": "draft_code",
+    "payload": {"prompt": "Draft a small unit test"}
+}
 ```
 
-Coder exposes only `draft_code`; Context7 exposes only `search_docs`. GitHub exposes only `get_repository` and `get_file`. These actions call only a client explicitly injected by the application. This package has no HTTP client, token handling, environment-secret lookup, shell execution, repository write, merge, release, or deployment implementation.
+Create a task, move it through PENDING → PLANNED → APPROVED using explicit approval confirmation, register an injected adapter, then call `ExecutionController.execute(task_id, allow_external_data=True)`.
 
-`allow_external_data=True` is an explicit caller consent gate before sending payloads to a provider. It is not identity verification. Never include passwords, API keys, tokens, private data, or confidential source in payloads. The caller is responsible for validating client implementations and provider permissions.
+## Safety boundaries
 
-## Task storage
+- The controller executes only tasks already in APPROVED state.
+- Adapter action allowlists remain enforced by each adapter.
+- External-provider consent is false by default and must be explicitly supplied at execution time.
+- Input payloads are not copied into the execution ledger.
+- Provider results are returned to the caller but are persisted only with `persist_result=True`.
+- Failures store an error class code, not exception text or payload content.
+- `cancel()` records cancellation before the provider is called. It does not interrupt an already-running provider call.
+- No built-in network, credentials, shell, repository writes, merge, release, or deployment support exists.
+- The controller runs one synchronous step. Hard timeouts and automatic retries are intentionally not implemented because a timed-out synchronous provider call cannot be safely assumed to have stopped.
 
-The v1.3 SQLite `TaskStore` remains available. It persists tasks and audit events; its approval flag is not an authentication system.
+## Execution history
+
+SQLite stores plugin ID, action, status, timestamps, optional result, and a safe error code. A process crash can leave an attempt marked RUNNING; inspect that record before deciding whether a manual retry is safe. The controller never retries automatically.
 
 ## Tests
 

@@ -46,6 +46,23 @@ class ExecutionControllerTests(unittest.TestCase):
         self.assertEqual(self.store.get_task(task.id).status, "COMPLETED")
         self.assertEqual(self.store.list_executions(task.id)[0].status, "SUCCEEDED")
 
+    def test_completed_task_cannot_execute_twice(self):
+        task = self.make_approved({"plugin_id": "coder", "action": "draft_code",
+                                  "payload": {"prompt": "once"}})
+        self.controller.execute(task.id, allow_external_data=True)
+        with self.assertRaises(ExecutionNotApproved):
+            self.controller.execute(task.id, allow_external_data=True)
+        self.assertEqual(len(self.store.list_executions(task.id)), 1)
+
+    def test_only_one_running_execution_per_task(self):
+        task = self.make_approved({"plugin_id": "coder", "action": "draft_code",
+                                  "payload": {"prompt": "once"}})
+        first = self.store.start_execution(task.id, "coder", "draft_code")
+        with self.assertRaises(ExecutionNotApproved):
+            self.controller.execute(task.id, allow_external_data=True)
+        self.assertEqual(len(self.store.list_executions(task.id)), 1)
+        self.store.finish_execution(first.id, "FAILED", error_code="TEST")
+
     def test_result_not_persisted_by_default(self):
         task = self.make_approved({"plugin_id": "coder", "action": "draft_code",
                                   "payload": {"prompt": "private input"}})

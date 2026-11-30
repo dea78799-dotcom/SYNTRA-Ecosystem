@@ -42,13 +42,14 @@ class ExecutionController:
         except KeyError as exc:
             raise InvalidExecutionPlan("plan references an unregistered adapter") from exc
 
-        record = self.store.create_execution(task_id, plugin_id, action)
+        try:
+            record = self.store.start_execution(task_id, plugin_id, action)
+        except ValueError as exc:
+            raise ExecutionNotApproved("task is no longer available for execution") from exc
         try:
             result = adapter.execute(action, payload, allow_external_data=allow_external_data)
             saved_result = result.data if persist_result else None
             self.store.finish_execution(record.id, "SUCCEEDED", result=saved_result)
-            self.store.transition(task_id, "COMPLETED", actor="plugin-core",
-                                  note=f"executed {plugin_id}.{action}")
             return {"execution_id": record.id, "status": "SUCCEEDED",
                     "plugin_id": plugin_id, "action": action, "result": result.data}
         except Exception as exc:
@@ -67,6 +68,8 @@ class ExecutionController:
             raise ExecutionNotApproved("only an approved, not-yet-started task can be cancelled")
         plugin_id = task.plan.get("plugin_id", "unknown")
         action = task.plan.get("action", "unknown")
-        record = self.store.create_execution(task_id, str(plugin_id), str(action), status="RUNNING")
-        self.store.finish_execution(record.id, "CANCELLED", error_code="CANCELLED_BEFORE_START")
+        try:
+            record = self.store.cancel_execution(task_id, str(plugin_id), str(action))
+        except ValueError as exc:
+            raise ExecutionNotApproved(str(exc)) from exc
         return record.id

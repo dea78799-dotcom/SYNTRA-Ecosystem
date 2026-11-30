@@ -1,4 +1,4 @@
-"""SQLite-backed, approval-gated task storage; no network or shell execution."""
+"""SQLite-backed task and execution history; no network or shell execution."""
 from __future__ import annotations
 import json
 import sqlite3
@@ -14,6 +14,7 @@ TRANSITIONS = {
     "PLANNED": {"APPROVED", "FAILED"},
     "APPROVED": {"COMPLETED", "FAILED"},
 }
+EXECUTION_STATUSES = {"RUNNING", "SUCCEEDED", "FAILED", "CANCELLED"}
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -42,8 +43,20 @@ class AuditEvent:
     note: str
     created_at: str
 
+@dataclass(frozen=True)
+class ExecutionRecord:
+    id: str
+    task_id: str
+    plugin_id: str
+    action: str
+    status: str
+    result: Any
+    error_code: str | None
+    created_at: str
+    updated_at: str
+
 class TaskStore:
-    """Persistent task store. It only records plans and state transitions."""
+    """Persistent task store with an auditable execution-attempt ledger."""
     def __init__(self, database: str | Path = "syntra_plugin_core.sqlite3"):
         self.database = str(database)
         if self.database != ":memory:":
@@ -81,8 +94,21 @@ class TaskStore:
                     note TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS execution_records (
+                    id TEXT PRIMARY KEY,
+                    task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE RESTRICT,
+                    plugin_id TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN
+                      ('RUNNING','SUCCEEDED','FAILED','CANCELLED')),
+                    result_json TEXT,
+                    error_code TEXT,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
                 CREATE INDEX IF NOT EXISTS idx_audit_task ON audit_events(task_id,id);
+                CREATE INDEX IF NOT EXISTS idx_execution_task ON execution_records(task_id,created_at);
             """)
 
     @staticmethod
@@ -90,6 +116,13 @@ class TaskStore:
         return Task(row["id"], row["title"], row["project_id"], row["status"],
                     json.loads(row["plan_json"]), json.loads(row["metadata_json"]),
                     row["created_at"], row["updated_at"])
+
+    @staticmethod
+    def _execution(row: sqlite3.Row) -> ExecutionRecord:
+        result = json.loads(row["result_json"]) if row["result_json"] is not None else None
+        return ExecutionRecord(row["id"], row["task_id"], row["plugin_id"], row["action"],
+                               row["status"], result, row["error_code"],
+                               row["created_at"], row["updated_at"])
 
     def create_task(self, title: str, project_id: str | None = None,
                     plan: dict[str, Any] | None = None,
@@ -168,3 +201,45 @@ class TaskStore:
                              (task_id,)).fetchall()
             return [AuditEvent(r["id"],r["task_id"],r["from_status"],r["to_status"],
                                r["actor"],r["note"],r["created_at"]) for r in rows]
+
+    def create_execution(self, task_id: str, plugin_id: str, action: str,
+                         *, status: str = "RUNNING") -> ExecutionRecord:
+        if status not in EXECUTION_STATUSES:
+            raise ValueError(f"unsupported execution status: {status}")
+        if not plugin_id or not action:
+            raise ValueError("plugin_id and action are required")
+        record_id, now = str(uuid.uuid4()), _now()
+        with self._connect() as con:
+            con.execute("""INSERT INTO execution_records
+                (id,task_id,plugin_id,action,status,result_json,error_code,created_at,updated_at)
+                VALUES (?,?,?,?,?,NULL,NULL,?,?)""",
+                (record_id,task_id,plugin_id,action,status,now,now))
+            row=con.execute("SELECT * FROM execution_records WHERE id=?",(record_id,)).fetchone()
+            return self._execution(row)
+
+    def finish_execution(self, record_id: str, status: str, *,
+                         result: Any = None, error_code: str | None = None) -> ExecutionRecord:
+        if status not in {"SUCCEEDED", "FAILED", "CANCELLED"}:
+            raise ValueError("final execution status must be terminal")
+        result_json = _json(result) if result is not None else None
+        with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            row=con.execute("SELECT * FROM execution_records WHERE id=?",(record_id,)).fetchone()
+            if row is None:
+                con.rollback()
+                raise KeyError(record_id)
+            if row["status"] != "RUNNING":
+                con.rollback()
+                raise ValueError("only RUNNING executions can be finalized")
+            now=_now()
+            con.execute("""UPDATE execution_records SET status=?,result_json=?,error_code=?,updated_at=?
+                WHERE id=?""",(status,result_json,error_code,now,record_id))
+            updated=con.execute("SELECT * FROM execution_records WHERE id=?",(record_id,)).fetchone()
+            con.commit()
+            return self._execution(updated)
+
+    def list_executions(self, task_id: str) -> list[ExecutionRecord]:
+        with self._connect() as con:
+            rows=con.execute("""SELECT * FROM execution_records
+                WHERE task_id=? ORDER BY created_at,id""",(task_id,)).fetchall()
+            return [self._execution(row) for row in rows]

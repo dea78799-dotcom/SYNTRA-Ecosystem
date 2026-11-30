@@ -57,3 +57,7 @@ docs/plugin-core/
 ## Versioning
 
 Use semantic versioning for the Plugin Core specification and configuration. A change to routing or policy that affects project behavior must be documented in the changelog or the relevant pull request. Do not label a workflow as automated until an implementation and its tests exist.
+
+## Runtime implementation
+
+The current runtime package (SQLite task storage from v1.3.0, injected plugin adapters from v1.4.0, and the execution controller from v1.5.0) is documented at [Runtime v1.5.0](runtime/v1.3.0/README.md). It records task and execution state, routes only approved tasks to allowlisted actions, and keeps provider calls opt-in. Run tests from `docs/plugin-core/runtime/v1.3.0/` with `PYTHONPATH=.` and `python -m unittest discover -s tests -v`.

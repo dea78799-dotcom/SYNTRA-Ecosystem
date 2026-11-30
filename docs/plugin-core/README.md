@@ -60,4 +60,4 @@ Use semantic versioning for the Plugin Core specification and configuration. A c
 
 ## Runtime implementation
 
-The current runtime package (SQLite task storage from v1.3.0 and injected plugin adapters from v1.4.0) is documented at [Runtime v1.4.0](runtime/v1.3.0/README.md). The package uses Python's standard library, persists task state and audit events, and exposes only allowlisted adapter actions. Run tests from `docs/plugin-core/runtime/v1.3.0/` with `PYTHONPATH=.` and `python -m unittest discover -s tests -v`.
+The current runtime package (SQLite task storage from v1.3.0, injected plugin adapters from v1.4.0, and the execution controller from v1.5.0) is documented at [Runtime v1.5.0](runtime/v1.3.0/README.md). It records task and execution state, routes only approved tasks to allowlisted actions, and keeps provider calls opt-in. Run tests from `docs/plugin-core/runtime/v1.3.0/` with `PYTHONPATH=.` and `python -m unittest discover -s tests -v`.

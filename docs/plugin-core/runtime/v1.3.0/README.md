@@ -21,6 +21,7 @@ Create a task, move it through PENDING → PLANNED → APPROVED using explicit a
 - The controller executes only tasks already in APPROVED state.
 - Adapter action allowlists remain enforced by each adapter.
 - External-provider consent is false by default and must be explicitly supplied at execution time.
+- SQLite uses a partial unique index and transactional start operation to prevent two concurrent RUNNING attempts for the same task.
 - Input payloads are not copied into the execution ledger.
 - Provider results are returned to the caller but are persisted only with `persist_result=True`.
 - Failures store an error class code, not exception text or payload content.

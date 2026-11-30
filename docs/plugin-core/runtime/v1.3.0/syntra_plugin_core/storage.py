@@ -109,6 +109,8 @@ class TaskStore:
                 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
                 CREATE INDEX IF NOT EXISTS idx_audit_task ON audit_events(task_id,id);
                 CREATE INDEX IF NOT EXISTS idx_execution_task ON execution_records(task_id,created_at);
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_one_running_execution_per_task
+                    ON execution_records(task_id) WHERE status='RUNNING';
             """)
 
     @staticmethod
@@ -202,25 +204,61 @@ class TaskStore:
             return [AuditEvent(r["id"],r["task_id"],r["from_status"],r["to_status"],
                                r["actor"],r["note"],r["created_at"]) for r in rows]
 
-    def create_execution(self, task_id: str, plugin_id: str, action: str,
-                         *, status: str = "RUNNING") -> ExecutionRecord:
-        if status not in EXECUTION_STATUSES:
-            raise ValueError(f"unsupported execution status: {status}")
+    def start_execution(self, task_id: str, plugin_id: str, action: str) -> ExecutionRecord:
         if not plugin_id or not action:
             raise ValueError("plugin_id and action are required")
         record_id, now = str(uuid.uuid4()), _now()
         with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            task=con.execute("SELECT status FROM tasks WHERE id=?",(task_id,)).fetchone()
+            if task is None:
+                con.rollback()
+                raise KeyError(task_id)
+            if task["status"] != "APPROVED":
+                con.rollback()
+                raise ValueError("task must be APPROVED before execution")
+            try:
+                con.execute("""INSERT INTO execution_records
+                    (id,task_id,plugin_id,action,status,result_json,error_code,created_at,updated_at)
+                    VALUES (?,?,?,?, 'RUNNING',NULL,NULL,?,?)""",
+                    (record_id,task_id,plugin_id,action,now,now))
+            except sqlite3.IntegrityError as exc:
+                con.rollback()
+                raise ValueError("an execution is already running for this task") from exc
+            row=con.execute("SELECT * FROM execution_records WHERE id=?",(record_id,)).fetchone()
+            con.commit()
+            return self._execution(row)
+
+    def cancel_execution(self, task_id: str, plugin_id: str, action: str) -> ExecutionRecord:
+        if not plugin_id or not action:
+            raise ValueError("plugin_id and action are required")
+        record_id, now = str(uuid.uuid4()), _now()
+        with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            task=con.execute("SELECT status FROM tasks WHERE id=?",(task_id,)).fetchone()
+            if task is None:
+                con.rollback()
+                raise KeyError(task_id)
+            if task["status"] != "APPROVED":
+                con.rollback()
+                raise ValueError("only an approved, not-yet-started task can be cancelled")
+            running=con.execute("""SELECT 1 FROM execution_records
+                WHERE task_id=? AND status='RUNNING' LIMIT 1""",(task_id,)).fetchone()
+            if running:
+                con.rollback()
+                raise ValueError("a running provider call cannot be interrupted")
             con.execute("""INSERT INTO execution_records
                 (id,task_id,plugin_id,action,status,result_json,error_code,created_at,updated_at)
-                VALUES (?,?,?,?,?,NULL,NULL,?,?)""",
-                (record_id,task_id,plugin_id,action,status,now,now))
+                VALUES (?,?,?,?,'CANCELLED',NULL,'CANCELLED_BEFORE_START',?,?)""",
+                (record_id,task_id,plugin_id,action,now,now))
             row=con.execute("SELECT * FROM execution_records WHERE id=?",(record_id,)).fetchone()
+            con.commit()
             return self._execution(row)
 
     def finish_execution(self, record_id: str, status: str, *,
                          result: Any = None, error_code: str | None = None) -> ExecutionRecord:
-        if status not in {"SUCCEEDED", "FAILED", "CANCELLED"}:
-            raise ValueError("final execution status must be terminal")
+        if status not in {"SUCCEEDED", "FAILED"}:
+            raise ValueError("final execution status must be SUCCEEDED or FAILED")
         result_json = _json(result) if result is not None else None
         with self._connect() as con:
             con.execute("BEGIN IMMEDIATE")
@@ -234,6 +272,17 @@ class TaskStore:
             now=_now()
             con.execute("""UPDATE execution_records SET status=?,result_json=?,error_code=?,updated_at=?
                 WHERE id=?""",(status,result_json,error_code,now,record_id))
+            if status == "SUCCEEDED":
+                task=con.execute("SELECT status FROM tasks WHERE id=?",(row["task_id"],)).fetchone()
+                if task is None or task["status"] != "APPROVED":
+                    con.rollback()
+                    raise ValueError("task state changed before execution could be completed")
+                con.execute("UPDATE tasks SET status='COMPLETED',updated_at=? WHERE id=?",
+                            (now,row["task_id"]))
+                con.execute("""INSERT INTO audit_events
+                    (task_id,from_status,to_status,actor,note,created_at)
+                    VALUES (?,'APPROVED','COMPLETED','plugin-core',?,?)""",
+                    (row["task_id"],f"executed {row['plugin_id']}.{row['action']}",now))
             updated=con.execute("SELECT * FROM execution_records WHERE id=?",(record_id,)).fetchone()
             con.commit()
             return self._execution(updated)
